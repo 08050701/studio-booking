@@ -182,6 +182,9 @@ h2.h small{font-size:14px;font-weight:500;color:var(--mut)}
 .slot b{display:block;font-size:13px;color:var(--mut);font-weight:500}.slot span{font-size:clamp(15px,4vw,18px);font-weight:700;white-space:nowrap}
 .sample{color:var(--mut);font-size:14px;margin:0}
 #go{width:100%;font-size:17px;min-height:56px}
+.notice{margin:0 0 24px;padding:14px 16px;border-radius:14px;border-left:4px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card));font-size:15px;line-height:1.7}
+.notice b{color:var(--warn)}
+#courses{min-height:64px}
 .inv{display:grid;gap:12px}
 .invr{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
 .pills{display:flex;gap:5px;flex-wrap:wrap}
@@ -213,6 +216,10 @@ h2.h small{font-size:14px;font-weight:500;color:var(--mut)}
 <div class="fgrid">
 <form id="f" novalidate>
   <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <div class="notice reveal"><b>借用前請先看：</b>這裡的器材是巫老師的私人物品，老師需要先確認你能正確、安全地使用工具才會核准，所以請先填寫你修過哪些巫老師的課。一般常用工具也可以到<b>系辦</b>借用。</div>
+  <fieldset><legend>修課紀錄 <b class="req">*</b></legend>
+    <label class="f"><span>你修過巫老師的哪些課？請寫課名和學期，沒有修過請寫「無」</span><textarea id="courses" placeholder="例如：數位製造（113-1）、互動裝置（113-2）"></textarea></label>
+  </fieldset>
   <fieldset><legend>申請類型</legend>
     <div class="seg">
       <label class="ani"><input type="radio" name="type" value="借出器材" checked><i data-i="box"></i>借出器材（帶走）</label>
@@ -312,6 +319,12 @@ h2.h small{font-size:14px;font-weight:500;color:var(--mut)}
 .noteEd{display:flex;gap:8px;margin-top:10px}
 .noteEd input{flex:1;min-height:44px}
 .short{margin-top:8px;font-size:14px;color:var(--warn);font-weight:500}
+.crs{margin-top:10px;font-size:14px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--wood) 35%,var(--card))}
+.decide{margin-top:12px;padding:14px;border-radius:14px;border:1.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 5%,var(--card));animation:rise .35s var(--out)}
+.decide.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 5%,var(--card))}
+.decide .f{margin-bottom:10px}
+.decide textarea.in{min-height:70px;resize:vertical}
+.decide .row2{gap:8px}
 @media (max-width:520px){.item{grid-template-columns:minmax(0,1fr);gap:8px;padding:14px}.item .t{font-size:19px}.item .t small{display:inline;margin-left:6px}.acts button,.upl{flex:1 1 auto;justify-content:center}}
 .recover{margin-top:32px;max-width:560px}
 .recover form{display:flex;gap:8px;flex-wrap:wrap}
@@ -566,7 +579,7 @@ async function api(action,data={}){
 /* ---------- 示範模式：模擬後端，資料存在這台裝置 ---------- */
 const Demo=(()=>{
   const day=864e5,t0=new Date();t0.setHours(0,0,0,0);const T=t0.getTime();
-  const mk=(o)=>Object.assign({sid:'B11'+Math.floor(Math.random()*9000+1000),phone:'',purpose:'',note:'',adminNote:'',photo:'',returnedAt:0,remindedAt:0,remindCount:0,created:Date.now()-day*2,token:'tk'+Math.random().toString(36).slice(2)},o);
+  const mk=(o)=>Object.assign({sid:'B11'+Math.floor(Math.random()*9000+1000),courses:'數位製造（113-1）',pickup:'',phone:'',purpose:'',note:'',adminNote:'',photo:'',returnedAt:0,remindedAt:0,remindCount:0,created:Date.now()-day*2,token:'tk'+Math.random().toString(36).slice(2)},o);
   const seed=()=>({
     admins:[{email:'teacher@demo.tw',name:'王老師',role:'老師'},{email:'ta@demo.tw',name:'陳助教',role:'助教'}],
     config:{title:'工作室器材與空間預約',rules:'選好日期、寫下需要的東西、填好資料送出。借出的器材歸還時，到「我的申請」上傳一張照片就完成了。',siteUrl:'',notifyAdmins:true,ccAdminsOnOverdue:true,
@@ -598,7 +611,7 @@ const Demo=(()=>{
     adminLogin:d=>{const me=db.admins.find(a=>a.email===String(d.email).toLowerCase());if(String(d.code).trim()!=='246810'||!me)throw new Error('驗證碼不正確。');const s='s'+Math.random().toString(36).slice(2);sess[s]=me.email;const ss=store.get('studio-demo-s',{});ss[s]=me.email;store.set('studio-demo-s',ss);return{session:s,me}},
     adminLogout:()=>({}),
     adminData:d=>({me:auth(d),bookings:db.bookings.map(own),admins:db.admins,config:db.config,quota:100}),
-    adminUpdate:d=>{auth(d);const b=db.bookings.find(x=>x.id===d.id);if(d.status){b.status=d.status;if(d.status==='done'&&!b.returnedAt)b.returnedAt=Date.now()}if(d.adminNote!=null)b.adminNote=d.adminNote;save();return{booking:own(b)}},
+    adminUpdate:d=>{auth(d);const b=db.bookings.find(x=>x.id===d.id);if(d.status){b.status=d.status;if(d.status==='done'&&!b.returnedAt)b.returnedAt=Date.now()}if(d.adminNote!=null)b.adminNote=d.adminNote;if(d.pickup!=null)b.pickup=d.pickup;save();return{booking:own(b)}},
     adminRemind:d=>{auth(d);const b=db.bookings.find(x=>x.id===d.id);b.remindedAt=Date.now();b.remindCount=(b.remindCount||0)+1;save();return{booking:own(b)}},
     adminDelete:d=>{auth(d);db.bookings=db.bookings.filter(x=>x.id!==d.id);save();return{}},
     adminSaveConfig:d=>{auth(d);db.config={...db.config,...d.config};save();return{config:db.config}},
@@ -613,7 +626,7 @@ const ACTIVE=['pending','approved','out'];
 let cfg={title:'工作室器材與空間預約',rules:$('#rules').textContent,inventory:[],locks:[]};
 let pub=[],loaded=false,mine=[],tokens=store.get('studio-tokens',[]);
 let session=store.get('studio-admin',null),A=null; // A = 管理資料
-let day=new Date().toDateString(),filt='pending',delAsk='',noteOpen='',aTab='req';
+let day=new Date().toDateString(),filt='pending',delAsk='',noteOpen='',aTab='req',decide={};
 const isOver=b=>b.type==='借出器材'&&['approved','out'].includes(b.status)&&b.end<Date.now();
 
 /* 從信裡的連結進來：?t=token */
@@ -633,7 +646,7 @@ function show(v,anim=true){
   if(anim)window.scrollTo({top:matchMedia('(max-width:699px)').matches?0:Math.min(scrollY,$('main').offsetTop-10),behavior:'smooth'});
 }
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.v});
-addEventListener('hashchange',()=>show(location.hash.slice(1)));
+addEventListener('hashchange',()=>{$('#doneM').hidden=true;show(location.hash.slice(1))});
 addEventListener('resize',moveInd);
 document.fonts?.ready.then(moveInd);
 
@@ -675,7 +688,7 @@ $('#sd').addEventListener('change',()=>{if($('#ed').value<$('#sd').value)$('#ed'
 $('#ed').addEventListener('change',renderWarn);
 $('#items').addEventListener('input',renderWarn);
 $$('input[name=type]').forEach(r=>r.addEventListener('change',()=>{const bw=r.value==='借出器材';$('#sLab').firstChild.textContent=bw?'取件日期 ':'開始日期 ';$('#eLab').firstChild.textContent=bw?'歸還日期 ':'結束日期 ';renderWarn()}));
-{const s=store.get('studio-me',{});['name','sid','email','phone'].forEach(k=>{if(s[k])$('#'+k).value=s[k]})}
+{const s=store.get('studio-me',{});['name','sid','email','phone','courses'].forEach(k=>{if(s[k])$('#'+k).value=s[k]})}
 
 const msg=(el,t,k)=>{el.textContent=t;el.className='msg'+(k?' '+k:'')};
 $('#f').addEventListener('submit',async ev=>{
@@ -683,15 +696,16 @@ $('#f').addEventListener('submit',async ev=>{
   const v=id=>$('#'+id).value.trim(),m=$('#msg');
   if(!v('name')||!v('sid')||!v('email')){msg(m,'請填寫姓名、學號／單位和 Email。','err');return shake()}
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))){msg(m,'Email 格式看起來不對，請再確認。','err');return shake()}
+  if(!v('courses')){msg(m,'請填寫修過巫老師的哪些課（沒有修過請寫「無」）。','err');return shake()}
   const tp=timeProblem();if(tp){msg(m,tp,'err');return shake()}
   const items=formItems();if(!items.length){msg(m,'請填寫需要的器材或空間。','err');return shake()}
   const {s,e}=span();
-  const booking={type:curType(),name:v('name'),sid:v('sid'),email:v('email'),phone:v('phone'),items,purpose:v('purpose'),note:v('extra'),start:s,end:e};
+  const booking={type:curType(),name:v('name'),sid:v('sid'),email:v('email'),phone:v('phone'),courses:v('courses'),items,purpose:v('purpose'),note:v('extra'),start:s,end:e};
   busy($('#go'),true,'送出中…');msg(m,'');
   try{
     const r=await api('submit',{booking,hp:v('hp')});
     tokens=[r.token,...tokens.filter(x=>x!==r.token)].slice(0,60);store.set('studio-tokens',tokens);
-    store.set('studio-me',{name:booking.name,sid:booking.sid,email:booking.email,phone:booking.phone});
+    store.set('studio-me',{name:booking.name,sid:booking.sid,email:booking.email,phone:booking.phone,courses:booking.courses});
     $('#items').value='';$('#purpose').value='';$('#extra').value='';
     $('#dList').innerHTML=`<dt>類型</dt><dd>${esc(booking.type)}</dd><dt>日期</dt><dd>${rng(booking)}</dd><dt>項目</dt><dd>${esc(items.join('、'))}</dd><dt>狀態</dt><dd><span class="pill warn">待審核</span></dd>`;
     $('#doneM').hidden=false;$('#dOk').focus();confetti();
@@ -732,13 +746,21 @@ function card(b,mode,i=0){
     <h4>${esc(b.name)} <span class="pill ${cls}">${lab}</span>${over?`<span class="pill bad live">逾期 ${Math.ceil((Date.now()-b.end)/864e5)} 天${b.remindCount?'・已提醒 '+b.remindCount+' 次':''}</span>`:''}</h4>
     <p class="meta">${esc(b.type)}${b.purpose?' · '+esc(b.purpose):''}</p>
     <div class="chips">${(b.items||[]).map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>
+    ${b.pickup&&!['rejected','cancelled'].includes(b.status)&&mode!=='day'?`<div class="anote">可來借的時間：<b>${esc(b.pickup)}</b></div>`:''}
+    ${mode==='admin'?`<div class="crs"><b>修過巫老師的課：</b>${esc(b.courses||'（未填）')}</div>`:''}
     ${mode==='admin'&&ACTIVE.includes(b.status)&&tl.length?`<div class="short">器材可能不夠：${esc(shortTxt(tl))}</div>`:''}
     ${mode==='admin'?`<div class="priv">學號／單位：${esc(b.sid)}　Email：${esc(b.email)}${b.phone?'　電話：'+esc(b.phone):''}${b.note?'<br>學生備註：'+esc(b.note):''}<br><span style="color:var(--mut)">申請於 ${md(b.created)} ${hm(b.created)}${b.updatedBy?'・最後處理：'+esc(b.updatedBy):''}</span></div>`:''}
     ${b.adminNote&&noteOpen!==b.id?`<div class="anote">管理員備註：${esc(b.adminNote)}</div>`:''}
     ${mode==='admin'&&noteOpen===b.id?`<div class="noteEd"><input class="in" id="ne_${id}" value="${esc(b.adminNote||'')}" placeholder="例如：請週三下午來取件"><button class="btn sm" data-act="notesave" data-id="${id}">儲存</button></div>`:''}
     ${photo&&mode!=='day'?`<div class="ret"><a href="${esc(photo)}" target="_blank" rel="noopener"><img src="${esc(photo)}" alt="歸還照片" loading="lazy"></a>${b.returnedAt?md(b.returnedAt)+' '+hm(b.returnedAt)+' 拍照歸還':'已拍照歸還'}</div>`:''}
-    ${acts?`<div class="acts">${acts}</div>`:''}</div></div>`;
+    ${mode==='admin'&&decide.id===b.id?decidePanel(b):''}
+    ${acts&&!(mode==='admin'&&decide.id===b.id)?`<div class="acts">${acts}</div>`:''}</div></div>`;
 }
+
+function decidePanel(b){const id=esc(b.id),ok=decide.kind==='approved';
+  return `<div class="decide${ok?'':' no'}">${ok?`<div class="f"><span>可來借的時間（選填）</span><div class="row2"><input class="in" type="date" id="pd_${id}" value="${ymd(new Date(b.start))}"><input class="in" type="time" id="pt_${id}" step="300"></div></div>`:''}
+    <label class="f"><span>${ok?'給申請人的備註（選填）':'不核准的原因（選填）'}</span><textarea class="in" id="pn_${id}" placeholder="${ok?'例如：請帶學生證來工作室找助教':'例如：這段時間器材已借出，請改其他日期'}">${esc(b.adminNote||'')}</textarea></label>
+    <div class="acts" style="margin-top:4px"><button class="ani ${ok?'p':'d'}" data-act="confirm" data-kind="${ok?'approved':'rejected'}" data-id="${id}">${I(ok?'check':'x')}${ok?'確認核准並寄信':'確認不核准並寄信'}</button><button class="ani" data-act="decideCancel" data-id="${id}">${I('undo')}返回</button></div></div>`}
 
 /* ======================= 時間表 ======================= */
 function renderSched(){
@@ -854,21 +876,24 @@ document.addEventListener('click',async e=>{
     b.disabled=true;try{const r=await api('cancel',{token:b.dataset.tok});mine=mine.map(x=>x.token===r.booking.token?r.booking:x);renderMine();toast('已取消申請');refresh()}catch(err){toast(err.message,1);b.disabled=false}return}
   if(!session)return;
   if(a==='del'){delAsk=id;renderAList();return}
+  if((a==='approved'||a==='rejected')&&b.closest('.item')&&A.bookings.find(x=>x.id===id)?.status==='pending'){decide=decide.id===id&&decide.kind===a?{}:{id,kind:a};renderAList();setTimeout(()=>{const t=$('#pt_'+CSS.escape(id))||$('#pn_'+CSS.escape(id));t?.focus()},60);return}
+  if(a==='decideCancel'){decide={};renderAList();return}
   if(a==='note'){noteOpen=noteOpen===id?'':id;renderAList();if(noteOpen)setTimeout(()=>$('#ne_'+CSS.escape(id))?.focus(),50);return}
   b.disabled=true;
   try{
     if(a==='delok'){await api('adminDelete',{session,id});A.bookings=A.bookings.filter(x=>x.id!==id);delAsk='';toast('已刪除')}
     else{let r;
       if(a==='remind'){r=await api('adminRemind',{session,id});toast('提醒信已寄出')}
+      else if(a==='confirm'){const k=b.dataset.kind,d=$('#pd_'+CSS.escape(id))?.value,t=$('#pt_'+CSS.escape(id))?.value,pickup=k==='approved'&&t?(d?md(at(d,0)):'')+' '+t:'';r=await api('adminUpdate',{session,id,status:k,adminNote:$('#pn_'+CSS.escape(id)).value.trim(),pickup:pickup.trim()});decide={};toast(k==='approved'?'已核准，已寄信通知申請人':'已標記為不核准，已寄信通知申請人')}
       else if(a==='notesave'){r=await api('adminUpdate',{session,id,adminNote:$('#ne_'+CSS.escape(id)).value});noteOpen='';toast('備註已儲存')}
       else{r=await api('adminUpdate',{session,id,status:a});toast({approved:'已核准，已寄信通知申請人',rejected:'已標記為不核准，已寄信通知申請人',out:'已標記取件',done:'已確認歸還',cancelled:'已取消',pending:'已改回待審核'}[a]||'已更新')}
       A.bookings=A.bookings.map(x=>x.id===id?r.booking:x)}
     renderAdmin(false);refresh();
   }catch(err){toast('操作失敗：'+err.message,1);b.disabled=false}
 });
-$('#csv').addEventListener('click',()=>{if(!A)return;const H=['編號','申請時間','類型','姓名','學號','Email','電話','項目','用途','開始','結束','狀態','管理員備註','歸還時間','提醒次數'];
+$('#csv').addEventListener('click',()=>{if(!A)return;const H=['編號','申請時間','類型','姓名','學號','Email','電話','修過巫老師的課','項目','用途','開始','結束','狀態','可來借時間','管理員備註','歸還時間','提醒次數'];
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',f=t=>t?ymd(new Date(t))+' '+hm(t):'';
-  const rows=A.bookings.map(b=>[b.id,f(b.created),b.type,b.name,b.sid,b.email,b.phone,(b.items||[]).join('、'),b.purpose,ymd(new Date(b.start)),ymd(new Date(b.end)),STATUS[b.status]?.[0],b.adminNote,f(b.returnedAt),b.remindCount||0].map(q).join(','));
+  const rows=A.bookings.map(b=>[b.id,f(b.created),b.type,b.name,b.sid,b.email,b.phone,b.courses,(b.items||[]).join('、'),b.purpose,ymd(new Date(b.start)),ymd(new Date(b.end)),STATUS[b.status]?.[0],b.pickup,b.adminNote,f(b.returnedAt),b.remindCount||0].map(q).join(','));
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[H.join(','),...rows].join('\n')],{type:'text/csv'}));a.download='預約紀錄_'+ymd(new Date())+'.csv';a.click();toast('已下載 CSV')}catch(e){toast('這個環境不能下載檔案',1)}});
 
 /* 設定編輯 */
