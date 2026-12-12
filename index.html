@@ -100,7 +100,8 @@ legend{font-weight:700;margin-bottom:8px;display:block;padding:0}
 .btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 22px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-weight:700;cursor:pointer;transition:transform .2s var(--spring),box-shadow .2s;box-shadow:0 6px 18px -8px color-mix(in srgb,var(--acc) 80%,transparent)}
 .btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px -10px var(--acc)}
 .btn:active{transform:scale(.97)}
-.btn:disabled{opacity:.6;cursor:wait;transform:none}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn.busy{opacity:.75;cursor:progress}
 .btn.ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
 .btn.sm{min-height:42px;padding:6px 14px;font-size:15px;border-radius:11px}
 .rip{position:absolute;border-radius:50%;background:rgb(255 255 255/.45);transform:scale(0);animation:rip .6s var(--out) forwards;pointer-events:none}
@@ -408,6 +409,11 @@ h2.h small{font-size:14px;font-weight:500;color:var(--mut)}
   .erow.lk{grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:6px}
 }
 .setgrid{display:grid;gap:16px;max-width:900px}
+.erow .me{width:44px;height:44px;border-radius:11px;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.erow select:disabled,.erow input[readonly]{opacity:.7;cursor:not-allowed}
+.arow{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.arow span:not(.pill){color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.ro{display:block;padding:10px 12px;border-radius:12px;background:light-dark(#fff4dc,#3a2f18);color:var(--ink)}
 .tog{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
 .tog input{appearance:none;-webkit-appearance:none;width:48px;height:28px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .25s}
 .tog input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3);transition:transform .35s var(--spring)}
@@ -480,9 +486,9 @@ h2.h small{font-size:14px;font-weight:500;color:var(--mut)}
       <div class="card" style="max-width:760px">
         <h3><i data-i="shield"></i>管理員名單</h3>
         <p class="sub" id="admSub">只有名單上的人能登入管理系統。「老師」可以修改這份名單，「助教」只能審核申請和改設定。</p>
-        <div class="ehead" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) 100px 44px"><span>Email</span><span>名字</span><span>身分</span><span></span></div>
+        <div class="ehead" id="admHead" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) 100px 44px"><span>Email</span><span>名字</span><span>身分</span><span></span></div>
         <div id="admEd"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn ghost sm ani" id="admAdd" data-ic="plus"><span>新增管理員</span></button><button class="btn sm ani" id="admSave" data-ic="check"><span>儲存名單</span></button></div>
+        <div id="admBtns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn ghost sm ani" id="admAdd" data-ic="plus"><span>新增管理員</span></button><button class="btn sm ani" id="admSave" data-ic="check"><span>儲存名單</span></button></div>
         <div class="msg" id="admMsg" role="status"></div>
       </div>
     </div>
@@ -565,7 +571,7 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){const h=$('#top');h.a
 
 /* toast */
 function toast(t,bad){const el=document.createElement('div');el.className='toast'+(bad?' bad':'');el.textContent=t;$('#toasts').appendChild(el);setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),260)},bad?5200:3600)}
-function busy(btn,on,label){if(!btn)return;const sp=btn.querySelector('span:not(.rip)');if(on){btn._l=sp?sp.textContent:'';btn.disabled=true;if(sp)sp.textContent=label||'處理中…';btn.querySelector('.ic')?.replaceWith(Object.assign(document.createElement('i'),{className:'spin'}))}else{btn.disabled=false;if(sp)sp.textContent=btn._l;const s=btn.querySelector('.spin');if(s)s.outerHTML=I(btn.dataset.ic)}}
+function busy(btn,on,label){if(!btn)return;const sp=btn.querySelector('span:not(.rip)');if(on){btn._l=sp?sp.textContent:'';btn.disabled=true;btn.classList.add('busy');if(sp)sp.textContent=label||'處理中…';btn.querySelector('.ic')?.replaceWith(Object.assign(document.createElement('i'),{className:'spin'}))}else{btn.disabled=false;btn.classList.remove('busy');if(sp)sp.textContent=btn._l;const s=btn.querySelector('.spin');if(s)s.outerHTML=I(btn.dataset.ic)}}
 function countUp(el,to){const from=0,t0=performance.now(),d=900;const f=t=>{const p=Math.min(1,(t-t0)/d),e=1-Math.pow(1-p,3);el.textContent=Math.round(from+(to-from)*e);if(p<1)requestAnimationFrame(f)};if(matchMedia('(prefers-reduced-motion:reduce)').matches)el.textContent=to;else requestAnimationFrame(f)}
 function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const cs=['var(--acc)','#ffb400','#5fcf8f','#ff8077','#fff'];for(let i=0;i<44;i++){const c=document.createElement('i');c.className='conf';const a=Math.random()*Math.PI*2,r=160+Math.random()*260;c.style.cssText=`background:${cs[i%cs.length]};--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r-80}px;--r:${Math.random()*720-360}deg;animation-delay:${Math.random()*.15}s`;document.body.appendChild(c);setTimeout(()=>c.remove(),1700)}}
 
@@ -817,12 +823,13 @@ $('#lgF').addEventListener('submit',async e=>{
 $('#lgE').addEventListener('input',()=>{if(codeSent){codeSent=false;$('#lgCodeW').hidden=true;$('#lgBtn span').textContent='寄送驗證碼'}});
 $('#logout').addEventListener('click',async()=>{try{await api('adminLogout',{session})}catch(e){}session=null;A=null;store.set('studio-admin',null);$('#adminTab').hidden=true;location.hash='form';toast('已登出')});
 
+function authFail(err){if(!/登入已過期|不在管理員名單/.test(err.message))return false;session=null;store.set('studio-admin',null);A=null;toast(err.message,1);enterAdmin();return true}
 async function loadAdmin(quiet){
   if(!A){$('#adminList').innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';$('#stats').innerHTML='<div class="skel"></div>'.repeat(4)}
   try{const r=await api('adminData',{session});const first=!A;A=r;
     $('#whoTxt').textContent=`${r.me.name||r.me.email}（${r.me.role}）`;
     renderAdmin(first||!quiet);if(first){fillSettings();renderAdmins()}}
-  catch(err){if(/登入|名單/.test(err.message)){session=null;store.set('studio-admin',null);A=null;toast(err.message,1);enterAdmin()}else toast('讀取失敗：'+err.message,1)}
+  catch(err){if(!authFail(err))toast('讀取失敗：'+err.message,1)}
 }
 function counts(){const L=A.bookings;return{pending:L.filter(b=>b.status==='pending').length,active:L.filter(b=>['approved','out'].includes(b.status)).length,overdue:L.filter(isOver).length,all:L.length}}
 function renderAdmin(anim){
@@ -889,7 +896,7 @@ document.addEventListener('click',async e=>{
       else{r=await api('adminUpdate',{session,id,status:a});toast({approved:'已核准，已寄信通知申請人',rejected:'已標記為不核准，已寄信通知申請人',out:'已標記取件',done:'已確認歸還',cancelled:'已取消',pending:'已改回待審核'}[a]||'已更新')}
       A.bookings=A.bookings.map(x=>x.id===id?r.booking:x)}
     renderAdmin(false);refresh();
-  }catch(err){toast('操作失敗：'+err.message,1);b.disabled=false}
+  }catch(err){if(!authFail(err))toast('操作失敗：'+err.message,1);b.disabled=false}
 });
 $('#csv').addEventListener('click',()=>{if(!A)return;const H=['編號','申請時間','類型','姓名','學號','Email','電話','修過巫老師的課','項目','用途','開始','結束','狀態','可來借時間','管理員備註','歸還時間','提醒次數'];
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',f=t=>t?ymd(new Date(t))+' '+hm(t):'';
@@ -899,9 +906,13 @@ $('#csv').addEventListener('click',()=>{if(!A)return;const H=['編號','申請�
 /* 設定編輯 */
 function invRow(it={name:'',qty:1,alias:[]}){return `<div class="erow reveal"><input class="in" data-k="name" value="${esc(it.name)}" placeholder="器材名稱"><input class="in num" data-k="qty" type="number" min="0" max="99" value="${+it.qty||0}"><input class="in" data-k="alias" value="${esc((it.alias||[]).join('、'))}" placeholder="別名（選填）"><button class="x ani" type="button" data-rm aria-label="刪除">${I('trash')}</button></div>`}
 function lockRow(L={w:1,a:9,b:12}){return `<div class="erow lk reveal"><select class="in" data-k="w">${[...WK].map((c,i)=>`<option value="${i}"${i==L.w?' selected':''}>週${c}</option>`).join('')}</select><input class="in num" data-k="a" type="number" min="0" max="24" step="0.5" value="${L.a}"><input class="in num" data-k="b" type="number" min="0" max="24" step="0.5" value="${L.b}"><button class="x ani" type="button" data-rm aria-label="刪除">${I('trash')}</button></div>`}
-function admRow(a={email:'',name:'',role:'助教'}){return `<div class="erow ad reveal"><input class="in" data-k="email" type="email" value="${esc(a.email)}" placeholder="email@school.edu.tw"><input class="in" data-k="name" value="${esc(a.name)}" placeholder="名字"><select class="in" data-k="role"><option${a.role==='老師'?' selected':''}>老師</option><option${a.role!=='老師'?' selected':''}>助教</option></select><button class="x ani" type="button" data-rm aria-label="刪除">${I('trash')}</button></div>`}
+function admRow(a={email:'',name:'',role:'助教'}){const self=A&&a.email&&a.email===A.me.email;return `<div class="erow ad reveal"><input class="in" data-k="email" type="email" value="${esc(a.email)}" placeholder="email@school.edu.tw"${self?' readonly title="這是你自己的帳號"':''}><input class="in" data-k="name" value="${esc(a.name)}" placeholder="名字"><select class="in" data-k="role"${self?' disabled title="不能修改自己的身分，避免沒有人能管理名單"':''}><option${a.role==='老師'?' selected':''}>老師</option><option${a.role!=='老師'?' selected':''}>助教</option></select>${self?`<span class="me" title="你自己">你</span>`:`<button class="x ani" type="button" data-rm aria-label="刪除">${I('trash')}</button>`}</div>`}
+function admView(a){return `<div class="arow reveal"><b>${esc(a.name||'（未填名字）')}</b><span>${esc(a.email)}</span><span class="pill ${a.role==='老師'?'acc':'mut'}">${esc(a.role)}</span></div>`}
 function fillSettings(){const c=A.config;$('#sTitle').value=c.title||'';$('#sRules').value=c.rules||'';$('#sUrl').value=c.siteUrl||'';$('#sNotify').checked=c.notifyAdmins!==false;$('#sCc').checked=c.ccAdminsOnOverdue!==false;$('#invEd').innerHTML=c.inventory.map(invRow).join('');$('#lockEd').innerHTML=c.locks.map(lockRow).join('')}
-function renderAdmins(){const can=A.me.role==='老師';$('#admEd').innerHTML=A.admins.map(admRow).join('');$$('#admEd .in,#admEd .x,#admAdd,#admSave').forEach(x=>x.disabled=!can);if(!can)$('#admSub').textContent='只有「老師」身分可以修改這份名單，你目前是助教，只能查看。'}
+function renderAdmins(){const can=A.me.role==='老師',teachers=A.admins.filter(a=>a.role==='老師').map(a=>a.name||a.email).join('、');
+  $('#admEd').innerHTML=can?A.admins.map(admRow).join(''):A.admins.map(admView).join('');
+  $('#admBtns').hidden=!can;$('#admHead').hidden=!can;
+  $('#admSub').innerHTML=can?'只有名單上的人能登入管理系統。「老師」可以修改這份名單，「助教」只能審核申請和改設定。':`<span class="ro">你目前是<b>助教</b>，只能查看名單。要新增或修改管理員，請老師（${esc(teachers)}）登入後操作。</span>`}
 document.addEventListener('click',e=>{const x=e.target.closest('[data-rm]');if(x){const r=x.closest('.erow');r.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(20px)'}],{duration:220}).onfinish=()=>r.remove()}});
 $('#invAdd').addEventListener('click',()=>{$('#invEd').insertAdjacentHTML('beforeend',invRow());$('#invEd .erow:last-child input').focus()});
 $('#lockAdd').addEventListener('click',()=>$('#lockEd').insertAdjacentHTML('beforeend',lockRow()));
@@ -913,10 +924,10 @@ $('#sSave').addEventListener('click',async()=>{const btn=$('#sSave'),m=$('#sMsg'
     locks:rowsOf('#lockEd').map(r=>({w:+r.w,a:+r.a,b:+r.b})).filter(L=>L.a<L.b)};
   if(conf.siteUrl&&!/^https:\/\//.test(conf.siteUrl))return msg(m,'網址要以 https:// 開頭。','err');
   busy(btn,true,'儲存中…');msg(m,'');
-  try{const r=await api('adminSaveConfig',{session,config:conf});A.config=r.config;fillSettings();msg(m,'已儲存，大家重新整理就會看到。','ok');toast('設定已儲存');refresh()}catch(err){msg(m,err.message,'err')}finally{busy(btn,false)}});
+  try{const r=await api('adminSaveConfig',{session,config:conf});A.config=r.config;fillSettings();msg(m,'已儲存，大家重新整理就會看到。','ok');toast('設定已儲存');refresh()}catch(err){if(!authFail(err))msg(m,err.message,'err')}finally{busy(btn,false)}});
 $('#admSave').addEventListener('click',async()=>{const btn=$('#admSave'),m=$('#admMsg');const list=rowsOf('#admEd').map(r=>({email:r.email.trim().toLowerCase(),name:r.name.trim(),role:r.role})).filter(r=>r.email);
   if(list.some(r=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email)))return msg(m,'有 Email 格式不正確。','err');
-  busy(btn,true,'儲存中…');try{const r=await api('adminSetAdmins',{session,admins:list});A.admins=r.admins;renderAdmins();msg(m,'名單已更新。','ok');toast('管理員名單已更新')}catch(err){msg(m,err.message,'err')}finally{busy(btn,false)}});
+  busy(btn,true,'儲存中…');try{const r=await api('adminSetAdmins',{session,admins:list});A.admins=r.admins;renderAdmins();msg(m,'名單已更新。','ok');toast('管理員名單已更新')}catch(err){if(!authFail(err))msg(m,err.message,'err')}finally{busy(btn,false)}});
 
 /* ======================= 載入 ======================= */
 function applyConfig(){
